@@ -2,8 +2,8 @@
 ## 项目简介
 基于 [fatedier/frp](https://github.com/fatedier/frp) 原版 frp 内网穿透客户端 frpc 的一键安装卸载脚本和 docker 镜像.支持群晖NAS,Linux 服务器和 docker 等多种环境安装部署.
 
-- GitHub [hubhike/frpc](https://github.com/hubhike/frpc)
-- Docker [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc/pkgs/container/frpc)
+- GitHub [hubhike/frpc-docker](https://github.com/hubhike/frpc-docker)
+- Docker [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc-docker/pkgs/container/frpc)
 > *docker image support for X86 and ARM*
 
 ## 更新
@@ -34,9 +34,9 @@
 
 安装
 ```shell
-wget https://raw.githubusercontent.com/hubhike/frpc/master/frpc_linux_install.sh && chmod +x frpc_linux_install.sh && ./frpc_linux_install.sh
+wget https://raw.githubusercontent.com/hubhike/frpc-docker/main/frpc_linux_install.sh && chmod +x frpc_linux_install.sh && ./frpc_linux_install.sh
 # 以下为国内镜像
-wget https://ghfast.top/https://raw.githubusercontent.com/hubhike/frpc/master/frpc_linux_install.sh && chmod +x frpc_linux_install.sh && ./frpc_linux_install.sh
+wget https://ghfast.top/https://raw.githubusercontent.com/hubhike/frpc-docker/main/frpc_linux_install.sh && chmod +x frpc_linux_install.sh && ./frpc_linux_install.sh
 ```
 
 使用
@@ -49,9 +49,9 @@ sudo systemctl restart frpc
 
 卸载
 ```shell
-wget https://raw.githubusercontent.com/hubhike/frpc/master/frpc_linux_uninstall.sh && chmod +x frpc_linux_uninstall.sh && ./frpc_linux_uninstall.sh
+wget https://raw.githubusercontent.com/hubhike/frpc-docker/main/frpc_linux_uninstall.sh && chmod +x frpc_linux_uninstall.sh && ./frpc_linux_uninstall.sh
 # 以下为国内镜像
-wget https://ghfast.top/https://raw.githubusercontent.com/hubhike/frpc/master/frpc_linux_uninstall.sh && chmod +x frpc_linux_uninstall.sh && ./frpc_linux_uninstall.sh
+wget https://ghfast.top/https://raw.githubusercontent.com/hubhike/frpc-docker/main/frpc_linux_uninstall.sh && chmod +x frpc_linux_uninstall.sh && ./frpc_linux_uninstall.sh
 ```
 
 ### 4. Linux 服务器 docker 安装
@@ -59,9 +59,9 @@ wget https://ghfast.top/https://raw.githubusercontent.com/hubhike/frpc/master/fr
 
 **git clone** 本仓库,并正确配置 **frpc.toml** 文件.
 ```shell
-git clone https://github.com/hubhike/frpc
+git clone https://github.com/hubhike/frpc-docker
 # git clone 本仓库镜像
-git clone https://ghfast.top/https://github.com/hubhike/frpc
+git clone https://ghfast.top/https://github.com/hubhike/frpc-docker
 # 国内镜像
 vi /root/frpc/frpc.toml
 # 配置 frpc.toml 文件
@@ -83,8 +83,8 @@ docker restart frpc
 
 ## 链接
 - Blog [www.ioiox.com](https://www.ioiox.com)
-- GitHub [hubhike/frpc](https://github.com/hubhike/frpc)
-- GitHub Container Registry [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc/pkgs/container/frpc)
+- GitHub [hubhike/frpc-docker](https://github.com/hubhike/frpc-docker)
+- GitHub Container Registry [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc-docker/pkgs/container/frpc)
 - 原版frp项目 [fatedier/frp](https://github.com/fatedier/frp)
 - [群晖NAS使用Docker安装配置frpc内网穿透教程](https://www.ioiox.com/archives/26.html) 
 - [群晖NAS安装配置免费frp内网穿透教程](https://www.ioiox.com/archives/6.html)
