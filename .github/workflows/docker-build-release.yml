@@ -1,7 +1,8 @@
 name: "docker build release"
 
 on:
-  push:
+  schedule:
+    - cron: '0 3 * * 1'
   workflow_dispatch:
 
 env:
@@ -14,39 +15,64 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v2.3.5
 
-      - name: Set tag
-        id: tag
+      - name: Set version from upstream
+        id: version
         run: |
-          if [[ -n $(cat Dockerfile | awk '{if($1~"ENV" && $2=="VERSION")print $3}') ]]; then
-            VERSION=$(cat Dockerfile | awk '{if($1~"ENV" && $2=="VERSION")print $3}')
-            echo "tag=$VERSION" >> $GITHUB_ENV
+          set -euo pipefail
+          TAG=$(curl -fsSL --retry 3 --connect-timeout 10 --max-time 20 https://api.github.com/repos/fatedier/frp/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+          if [ -z "$TAG" ]; then
+            echo "Failed to fetch upstream latest release" >&2
+            exit 1
+          fi
+          VERSION=${TAG#v}
+          echo "version=$VERSION" >> "$GITHUB_ENV"
+          echo "tag=$VERSION" >> "$GITHUB_ENV"
+          echo "upstream_tag=$TAG" >> "$GITHUB_ENV"
+          echo "Upstream version: $TAG"
+
+      - name: Check existing image tag
+        id: check
+        if: ${{ github.event_name == 'schedule' }}
+        env:
+          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+        run: |
+          if curl -fsSL --connect-timeout 10 --max-time 20 "https://hub.docker.com/v2/repositories/${DOCKER_USERNAME}/${PROJECT}/tags/${VERSION}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Image tag ${VERSION} already exists, skip this scheduled build"
           else
-            echo "tag=$(date +%Y)-$(date +%m)-$(date +%d)" >> $GITHUB_ENV
+            echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Set up QEMU
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
         uses: docker/setup-qemu-action@v1
 
       - name: Set up Docker Buildx
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
         uses: docker/setup-buildx-action@v1
 
       - name: Login Docker Hub
-        uses: docker/login-action@v1 
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
+        uses: docker/login-action@v1
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
       - name: Build and push to docker hub
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
         uses: docker/build-push-action@v2
         with:
           context: .
           platforms: linux/amd64,linux/arm64,linux/arm/v7
           push: true
+          build-args: |
+            VERSION=${{ env.VERSION }}
           tags: |
             ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT }}:latest
             ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT }}:${{ env.tag }}
 
       - name: Sync README.md to Docker Hub
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
         uses: ms-jpq/sync-dockerhub-readme@v1
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
@@ -55,18 +81,22 @@ jobs:
           readme: "./README.md"
 
       - name: Login harbor
-        uses: docker/login-action@v1 
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
+        uses: docker/login-action@v1
         with:
           registry: ${{ secrets.HARBOR_REGISTRY }}
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
 
       - name: Build and push to harbor
+        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
         uses: docker/build-push-action@v2
         with:
           context: .
           platforms: linux/amd64,linux/arm64,linux/arm/v7
           push: true
+          build-args: |
+            VERSION=${{ env.VERSION }}
           tags: |
             ${{ secrets.HARBOR_REGISTRY }}/${{ secrets.HARBOR_USERNAME }}/${{ env.PROJECT }}:latest
             ${{ secrets.HARBOR_REGISTRY }}/${{ secrets.HARBOR_USERNAME }}/${{ env.PROJECT }}:${{ env.tag }}

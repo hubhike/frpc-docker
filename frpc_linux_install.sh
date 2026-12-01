@@ -11,10 +11,23 @@ RedBG="\033[41;37m"
 Font="\033[0m"
 # fonts color
 
+# get latest frp version from upstream
+get_frp_version() {
+    LATEST_TAG=$(curl -fsSL --connect-timeout 5 --max-time 10 https://api.github.com/repos/fatedier/frp/releases/latest 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+    if [ -z "$LATEST_TAG" ]; then
+        LATEST_TAG=$(curl -fsSL --connect-timeout 5 --max-time 10 "${PROXY_URL}https://api.github.com/repos/fatedier/frp/releases/latest" 2>/dev/null | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+    fi
+    if [ -z "$LATEST_TAG" ]; then
+        echo -e "${Red}获取 fatedier/frp 最新版本失败,请检查网络${Font}"
+        exit 1
+    fi
+    FRP_VERSION=${LATEST_TAG#v}
+    echo -e "${Green}使用上游最新版本: ${FRP_VERSION}${Font}"
+}
+
 # variable
 WORK_PATH=$(dirname $(readlink -f $0))
 FRP_NAME=frpc
-FRP_VERSION=0.70.0
 FRP_PATH=/usr/local/frp
 PROXY_URL="https://ghfast.top/"
 
@@ -55,6 +68,9 @@ if type yum >/dev/null 2>&1 ; then
         yum install curl -y
     fi
 fi
+
+# get latest version after curl is available
+get_frp_version
 
 # check network
 GOOGLE_HTTP_CODE=$(curl -o /dev/null --connect-timeout 5 --max-time 8 -s --head -w "%{http_code}" "https://www.google.com")
