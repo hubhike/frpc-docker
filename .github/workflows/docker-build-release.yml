@@ -19,7 +19,7 @@ jobs:
         id: version
         run: |
           set -euo pipefail
-          TAG=$(curl -fsSL --retry 3 --connect-timeout 10 --max-time 20 https://api.github.com/repos/fatedier/frp/releases/latest | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
+          TAG=$(curl -fsSL --retry 3 --connect-timeout 10 --max-time 20 https://api.github.com/repos/fatedier/frp/releases/latest | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name", ""))')
           if [ -z "$TAG" ]; then
             echo "Failed to fetch upstream latest release" >&2
             exit 1
