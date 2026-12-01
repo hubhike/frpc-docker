@@ -29,7 +29,7 @@ jobs:
             exit 1
           fi
           VERSION=${TAG#v}
-          echo "version=$VERSION" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "tag=$VERSION" >> "$GITHUB_ENV"
           echo "upstream_tag=$TAG" >> "$GITHUB_ENV"
           echo "Upstream version: $TAG"
