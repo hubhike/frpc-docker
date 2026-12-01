@@ -3,7 +3,7 @@
 基于 [fatedier/frp](https://github.com/fatedier/frp) 原版 frp 内网穿透客户端 frpc 的一键安装卸载脚本和 docker 镜像.支持群晖NAS,Linux 服务器和 docker 等多种环境安装部署.
 
 - GitHub [hubhike/frpc-docker](https://github.com/hubhike/frpc-docker)
-- Docker [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc-docker/pkgs/container/frpc)
+- Docker [ghcr.io/hubhike/frpc-docker](https://github.com/hubhike/frpc-docker/pkgs/container/frpc-docker)
 > *docker image support for X86 and ARM*
 
 ## 更新
@@ -63,19 +63,19 @@ git clone https://github.com/hubhike/frpc-docker
 # git clone 本仓库镜像
 git clone https://ghfast.top/https://github.com/hubhike/frpc-docker
 # 国内镜像
-vi /root/frpc/frpc.toml
+vi /root/frpc-docker/frpc.toml
 # 配置 frpc.toml 文件
 ```
 
 执行以下命令启动服务
 ```shell
-docker run -d --name=frpc --restart=always -v /root/frpc/frpc.toml:/frp/frpc.toml ghcr.io/hubhike/frpc
+docker run -d --name=frpc --restart=always -v /root/frpc-docker/frpc.toml:/frp/frpc.toml ghcr.io/hubhike/frpc-docker
 ```
 > 以上命令 -v 挂载的目录是以 git clone 本仓库为例,也可以在任意位置手动创建 frpc.toml 文件,并修改命令中的挂载路径.
 
 服务运行中修改 **frpc.toml** 配置后需重启 **frpc** 服务.
 ```shell
-vi /root/frp/frpc.toml
+vi /root/frpc-docker/frpc.toml
 # 修改 frpc.toml 配置
 docker restart frpc
 # 重启 frpc 容器即可生效
@@ -84,7 +84,7 @@ docker restart frpc
 ## 链接
 - Blog [www.ioiox.com](https://www.ioiox.com)
 - GitHub [hubhike/frpc-docker](https://github.com/hubhike/frpc-docker)
-- GitHub Container Registry [ghcr.io/hubhike/frpc](https://github.com/hubhike/frpc-docker/pkgs/container/frpc)
+- GitHub Container Registry [ghcr.io/hubhike/frpc-docker](https://github.com/hubhike/frpc-docker/pkgs/container/frpc-docker)
 - 原版frp项目 [fatedier/frp](https://github.com/fatedier/frp)
 - [群晖NAS使用Docker安装配置frpc内网穿透教程](https://www.ioiox.com/archives/26.html) 
 - [群晖NAS安装配置免费frp内网穿透教程](https://www.ioiox.com/archives/6.html)
