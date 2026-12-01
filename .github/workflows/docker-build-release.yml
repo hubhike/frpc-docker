@@ -5,6 +5,10 @@ on:
     - cron: '0 18 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+  packages: write
+
 env:
   PROJECT: frpc
 
@@ -13,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v2.3.5
+        uses: actions/checkout@v4
 
       - name: Set version from upstream
         id: version
@@ -30,67 +34,45 @@ jobs:
           echo "upstream_tag=$TAG" >> "$GITHUB_ENV"
           echo "Upstream version: $TAG"
 
-      - name: Check existing image tag
+      - name: Check existing image tag on GHCR
         id: check
         if: ${{ github.event_name == 'schedule' }}
         env:
-          DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          VERSION: ${{ env.VERSION }}
         run: |
-          if curl -fsSL --connect-timeout 10 --max-time 20 "https://hub.docker.com/v2/repositories/${DOCKER_USERNAME}/${PROJECT}/tags/${VERSION}" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Image tag ${VERSION} already exists, skip this scheduled build"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+          EXISTS=false
+          if curl -fsSL --retry 2 --connect-timeout 10 --max-time 20 \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/users/${OWNER}/packages/container/${PROJECT}/versions" > versions.json 2>/dev/null; then
+            EXISTS=$(python3 -c 'import json,os; d=json.load(open("versions.json")); v=os.environ["VERSION"]; print("true" if any(v in x.get("metadata",{}).get("container",{}).get("tags",[]) for x in d) else "false")')
+          fi
+          echo "exists=${EXISTS}" >> "$GITHUB_OUTPUT"
+          if [ "${EXISTS}" = "true" ]; then
+            echo "Image tag ${VERSION} already exists on GHCR, skip this scheduled build"
           fi
 
       - name: Set up QEMU
         if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/setup-qemu-action@v1
+        uses: docker/setup-qemu-action@v3
 
       - name: Set up Docker Buildx
         if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/setup-buildx-action@v1
+        uses: docker/setup-buildx-action@v3
 
-      - name: Login Docker Hub
+      - name: Login to GHCR
         if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/login-action@v1
+        uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push to docker hub
+      - name: Build and push to GHCR
         if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/build-push-action@v2
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64,linux/arm/v7
-          push: true
-          build-args: |
-            VERSION=${{ env.VERSION }}
-          tags: |
-            ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT }}:latest
-            ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT }}:${{ env.tag }}
-
-      - name: Sync README.md to Docker Hub
-        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: ms-jpq/sync-dockerhub-readme@v1
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-          repository: ${{ secrets.DOCKER_USERNAME }}/${{ env.PROJECT }}
-          readme: "./README.md"
-
-      - name: Login harbor
-        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/login-action@v1
-        with:
-          registry: ${{ secrets.HARBOR_REGISTRY }}
-          username: ${{ secrets.HARBOR_USERNAME }}
-          password: ${{ secrets.HARBOR_PASSWORD }}
-
-      - name: Build and push to harbor
-        if: ${{ github.event_name != 'schedule' || steps.check.outputs.exists != 'true' }}
-        uses: docker/build-push-action@v2
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: linux/amd64,linux/arm64,linux/arm/v7
@@ -98,5 +80,5 @@ jobs:
           build-args: |
             VERSION=${{ env.VERSION }}
           tags: |
-            ${{ secrets.HARBOR_REGISTRY }}/${{ secrets.HARBOR_USERNAME }}/${{ env.PROJECT }}:latest
-            ${{ secrets.HARBOR_REGISTRY }}/${{ secrets.HARBOR_USERNAME }}/${{ env.PROJECT }}:${{ env.tag }}
+            ghcr.io/${{ github.repository_owner }}/${{ env.PROJECT }}:latest
+            ghcr.io/${{ github.repository_owner }}/${{ env.PROJECT }}:${{ env.tag }}
